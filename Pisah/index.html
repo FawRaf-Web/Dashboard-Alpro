@@ -1,0 +1,1115 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aquaponik IoT </title>
+<link rel="website icon" type="png" href="/img/fawaz.png">
+  <!-- Google Fonts: Montserrat & Poppins -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap"
+  rel="stylesheet"
+/>
+
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Pure CSS Stylesheet -->
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- ==================== TOP COMMAND HEADER ==================== -->
+    <header class="top-header">
+      <h1 class="main-title">Dashboard Aquaponik IoT</h1>
+      <div class="header-container">
+        
+        <!-- Left: Emblem & Title -->
+        <div class="header-left">
+          <div>
+            <div class="title-row">
+              
+              <span id="connectionBadge" class="conn-badge">
+                <span
+                  id="connectionDot"
+                  class="conn-dot dot-amber live-ping"
+                ></span>
+                <span id="connectionText">CONNECTING...</span>
+              </span>
+               <div class="sub-tabs">
+              <span id="headerClock" class="header-clock">--:--:-- WIB</span>
+            </div>
+            <img src="/img/fawaz.png" alt="" width="40px">
+            <div style="margin-top: -2px;"><h6>Muhammad Fawaz Rafly - 2507426</h6>
+            </div>
+            
+            </div>
+           
+          </div>
+        </div>
+
+        <!-- Right: Branding & Controls -->
+        <div class="header-right">
+          <div class="controls-group">
+            <!-- Auto Refresh Selector -->
+            <div class="select-wrapper">
+              <i data-lucide="activity" class="icon-sm icon-crimson"></i>
+              <select id="refreshInterval" class="refresh-select">
+                <option value="5000" selected>AUTO: 5S</option>
+                <option value="10000">AUTO: 10S</option>
+                <option value="0">MANUAL</option>
+              </select>
+            </div>
+
+            <!-- Refresh Button -->
+            <button onclick="fetchSupabaseData(true)" class="btn btn-primary">
+              <i id="refreshIcon" data-lucide="refresh-cw" class="icon-sm"></i>
+              <span>SYNC</span>
+            </button>
+
+            <!-- Export CSV -->
+            <button
+              onclick="exportToCSV()"
+              title="Export Log ke CSV"
+              class="btn btn-secondary"
+            >
+              <i data-lucide="download" class="icon-sm icon-crimson-light"></i>
+              <span class="hide-mobile">CSV</span>
+            </button>
+
+            <!-- Config Modal -->
+            <button
+              onclick="toggleConfigModal()"
+              title="Pengaturan Endpoint Supabase"
+              class="btn btn-icon"
+            >
+              <i data-lucide="settings" class="icon-md"></i>
+            </button>
+          </div>
+
+          <div class="brand-signature">
+            <div class="brand-name">
+              DATAV <span class="text-crimson">IoT</span>
+            </div>
+            <div class="brand-sub">AQUAPONIC TELEMETRY LAB</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== ALERT / SIMULATION BANNER ==================== -->
+    <div id="alertBanner" class="alert-banner-wrapper hidden">
+      <div id="alertBannerBox" class="alert-banner-box banner-warn">
+        <div class="banner-info">
+          <i
+            data-lucide="radio"
+            class="icon-md icon-crimson-light shrink-0"
+          ></i>
+          <div>
+            <p id="alertBannerTitle" class="banner-title"></p>
+            <p id="alertBannerDesc" class="banner-desc"></p>
+          </div>
+        </div>
+        <div class="banner-actions">
+          <button
+            id="btnEnableSim"
+            onclick="activateSimulationMode()"
+            class="btn btn-primary btn-xs"
+          >
+            Aktifkan Simulasi
+          </button>
+          <button
+            id="btnDisableSim"
+            onclick="disableSimulationMode()"
+            class="btn btn-outline btn-xs hidden"
+          >
+            Kembali Ke Live
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MAIN COMMAND CENTER GRID ==================== -->
+    <main class="main-container">
+      <!-- TOP & MIDDLE 3-COLUMN STAGE -->
+      <div class="top-stage-grid">
+        <!-- ==================== LEFT COLUMN (3 COLS) ==================== -->
+        <div class="side-column">
+          <!-- PANEL L1: DONUT RING STABILITAS SISTEM -->
+          <div class="hud-panel">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <h2 class="panel-title">Rasio Kondisi Air</h2>
+              </div>
+              <span class="panel-tag">50 LOG</span>
+            </div>
+
+            <div class="donut-layout">
+              <!-- SVG Donut Ring -->
+              <div class="donut-box">
+                <svg class="donut-svg" viewBox="0 0 100 100">
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="38"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.08)"
+                    stroke-width="9"
+                  />
+                  <circle
+                    id="donutArc"
+                    cx="50"
+                    cy="50"
+                    r="38"
+                    fill="none"
+                    stroke="#E62E3D"
+                    stroke-width="9"
+                    stroke-dasharray="238.76"
+                    stroke-dashoffset="0"
+                    stroke-linecap="round"
+                    class="donut-progress"
+                  />
+                </svg>
+                <div class="donut-center">
+                  <span id="safeRatioPct" class="donut-pct">--%</span>
+                  <span class="donut-sub">OPTIMAL</span>
+                </div>
+              </div>
+
+              <!-- Breakdown Legend -->
+              <div class="legend-list">
+                <div class="legend-row">
+                  <span class="legend-label"
+                    ><span class="sq-dot bg-emerald"></span> AMAN</span
+                  >
+                  <span id="countAman" class="legend-val text-white">0</span>
+                </div>
+                <div class="legend-row">
+                  <span class="legend-label"
+                    ><span class="sq-dot bg-crimson"></span> pH KRITIS</span
+                  >
+                  <span id="countPhBad" class="legend-val text-crimson-light"
+                    >0</span
+                  >
+                </div>
+                <div class="legend-row">
+                  <span class="legend-label"
+                    ><span class="sq-dot bg-amber"></span> TDS KRITIS</span
+                  >
+                  <span id="countTdsBad" class="legend-val text-amber">0</span>
+                </div>
+                <div class="legend-row legend-total">
+                  <span class="text-muted">TOTAL LOG</span>
+                  <span id="countTotal" class="legend-val">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL L2: TOP 3 PARAMETER & THRESHOLD BARS -->
+          <div class="hud-panel">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <h2 class="panel-title">Indikator Parameter Live</h2>
+              </div>
+              <span id="phZoneMini" class="zone-badge">--</span>
+            </div>
+
+            <div class="bars-stack">
+              <!-- Bar 1: pH Spectrum -->
+              <div class="bar-item">
+                <div class="bar-top">
+                  <span class="bar-label">01. Kadar pH Air</span>
+                  <span id="barPhVal" class="bar-value">-- pH</span>
+                </div>
+                <div class="progress-track ph-gradient">
+                  <div
+                    id="barPhMarker"
+                    class="ph-marker"
+                    style="left: 50%"
+                  ></div>
+                </div>
+                <div class="bar-scale">
+                  <span>0 (ASAM)</span>
+                  <span class="text-emerald">AMAN: 6.0–7.5</span>
+                  <span>14 (BASA)</span>
+                </div>
+              </div>
+
+              <!-- Bar 2: TDS -->
+              <div class="bar-item">
+                <div class="bar-top">
+                  <span class="bar-label">02. TDS Meter</span>
+                  <span id="barTdsVal" class="bar-value">-- ppm</span>
+                </div>
+                <div class="progress-track">
+                  <div
+                    id="barTdsFill"
+                    class="progress-fill fill-tds"
+                    style="width: 0%"
+                  ></div>
+                </div>
+                <div class="bar-scale">
+                  <span>0 ppm</span>
+                  <span>IDEAL: 300–1000</span>
+                  <span>1500</span>
+                </div>
+              </div>
+
+              <!-- Bar 3: Ketinggian Air -->
+              <div class="bar-item">
+                <div class="bar-top">
+                  <span class="bar-label">03. Ketinggian Air</span>
+                  <span id="barAirVal" class="bar-value">-- cm</span>
+                </div>
+                <div class="progress-track">
+                  <div
+                    id="barAirFill"
+                    class="progress-fill fill-air"
+                    style="width: 0%"
+                  ></div>
+                </div>
+                <div class="bar-scale">
+                  <span>0 cm</span>
+                  <span id="barAirPct">0% KAPASITAS</span>
+                  <span>50 cm</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL L3: TREN pH REAL-TIME -->
+          <div class="hud-panel panel-grow chart-panel">
+            <div class="panel-header-sm">
+              <div class="panel-title-wrap">
+                <h2 class="panel-title">Tren pH 30 Pembacaan</h2>
+              </div>
+              <span class="panel-tag text-crimson-light">6.0–7.5 SAFE</span>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="phTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== CENTER STAGE: PERANGKAT IoT & ORBITAL RADAR (6 COLS) ==================== -->
+        <div class="center-stage">
+          <!-- Top Center Status Banner -->
+          <div class="stage-top-bar">
+            <div id="centerSystemBadge" class="status-pill status-safe">
+              STATUS: MEMUAT...
+            </div>
+          </div>
+
+          <!-- ORBITAL RADAR & HARDWARE DIAGRAM SVG + FLOATING HUD CALLOUTS -->
+          <div class="radar-wrapper">
+            <svg viewBox="0 0 500 500" class="radar-svg">
+              <defs>
+                <radialGradient id="coreRad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#E62E3D" stop-opacity="0.28" />
+                  <stop offset="60%" stop-color="#7A1024" stop-opacity="0.08" />
+                  <stop offset="100%" stop-color="#07080A" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient
+                  id="pcbGrad"
+                  x1="0%"
+                  y1="0%"
+                  x2="100%"
+                  y2="100%"
+                >
+                  <stop offset="0%" stop-color="#1E222B" />
+                  <stop offset="100%" stop-color="#111318" />
+                </linearGradient>
+                <filter
+                  id="redGlow"
+                  x="-20%"
+                  y="-20%"
+                  width="140%"
+                  height="140%"
+                >
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                </filter>
+              </defs>
+
+              <!-- Ambient Core Glow -->
+              <circle
+                cx="250"
+                cy="250"
+                r="225"
+                fill="url(#coreRad)"
+                class="core-glow"
+              />
+
+              <!-- Outer Dashed Orbit Ring -->
+              <g class="orbit-cw">
+                <circle
+                  cx="250"
+                  cy="250"
+                  r="226"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.12)"
+                  stroke-width="1"
+                  stroke-dasharray="4 6"
+                />
+                <circle
+                  cx="250"
+                  cy="24"
+                  r="4"
+                  fill="#E62E3D"
+                  filter="url(#redGlow)"
+                />
+                <circle cx="476" cy="250" r="3" fill="#ffffff" opacity="0.6" />
+                <circle cx="250" cy="476" r="4" fill="#E62E3D" />
+                <circle cx="24" cy="250" r="3" fill="#ffffff" opacity="0.6" />
+              </g>
+
+              <!-- Middle Segmented Radar Ring -->
+              <g class="orbit-ccw">
+                <circle
+                  cx="250"
+                  cy="250"
+                  r="192"
+                  fill="none"
+                  stroke="rgba(230,46,61,0.35)"
+                  stroke-width="1.5"
+                  stroke-dasharray="28 14 6 14"
+                />
+                <circle
+                  cx="250"
+                  cy="250"
+                  r="174"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.08)"
+                  stroke-width="1"
+                />
+              </g>
+
+              <!-- Inner Precision Ring -->
+              <circle
+                cx="250"
+                cy="250"
+                r="145"
+                fill="rgba(10,12,16,0.75)"
+                stroke="rgba(230,46,61,0.45)"
+                stroke-width="1.5"
+              />
+
+              <!-- Radial Telemetry Bars -->
+              <g transform="translate(250,250)">
+                <line
+                  x1="138"
+                  y1="-138"
+                  x2="162"
+                  y2="-162"
+                  stroke="#E62E3D"
+                  stroke-width="2.5"
+                />
+                <line
+                  x1="148"
+                  y1="-126"
+                  x2="178"
+                  y2="-152"
+                  stroke="#E62E3D"
+                  stroke-width="2.5"
+                />
+                <line
+                  x1="158"
+                  y1="-112"
+                  x2="180"
+                  y2="-128"
+                  stroke="#FF5A65"
+                  stroke-width="2"
+                />
+                <line
+                  x1="166"
+                  y1="-98"
+                  x2="196"
+                  y2="-115"
+                  stroke="#E62E3D"
+                  stroke-width="2.5"
+                />
+                <line
+                  x1="173"
+                  y1="-82"
+                  x2="192"
+                  y2="-91"
+                  stroke="#E62E3D"
+                  stroke-width="2"
+                />
+                <line
+                  x1="126"
+                  y1="-148"
+                  x2="145"
+                  y2="-170"
+                  stroke="#FF5A65"
+                  stroke-width="2"
+                />
+              </g>
+
+              <!-- CENTER IoT HARDWARE ILLUSTRATION -->
+              <rect
+                x="166"
+                y="170"
+                width="168"
+                height="148"
+                rx="12"
+                fill="url(#pcbGrad)"
+                stroke="#EA580C"
+                stroke-width="2.5"
+              />
+              <rect
+                x="172"
+                y="176"
+                width="156"
+                height="136"
+                rx="8"
+                fill="none"
+                stroke="rgba(255,255,255,0.08)"
+                stroke-width="1"
+              />
+
+              <!-- ESP32 DevKit Module -->
+              <rect
+                x="178"
+                y="186"
+                width="64"
+                height="114"
+                rx="5"
+                fill="#14171F"
+                stroke="#475569"
+                stroke-width="1.5"
+              />
+              <rect
+                x="188"
+                y="200"
+                width="44"
+                height="48"
+                rx="3"
+                fill="#CBD5E1"
+                stroke="#94A3B8"
+                stroke-width="1"
+              />
+              <text
+                x="210"
+                y="222"
+                text-anchor="middle"
+                fill="#0F172A"
+                font-family="JetBrains Mono"
+                font-size="7"
+                font-weight="800"
+              >
+                ESP-32
+              </text>
+              <text
+                x="210"
+                y="232"
+                text-anchor="middle"
+                fill="#334155"
+                font-family="JetBrains Mono"
+                font-size="5.5"
+                font-weight="700"
+              >
+                WiFi+BT
+              </text>
+              <rect
+                x="200"
+                y="181"
+                width="20"
+                height="8"
+                rx="1.5"
+                fill="#94A3B8"
+              />
+              <line
+                x1="182"
+                y1="196"
+                x2="182"
+                y2="292"
+                stroke="#FACC15"
+                stroke-width="2.5"
+                stroke-dasharray="3 3"
+              />
+              <line
+                x1="238"
+                y1="196"
+                x2="238"
+                y2="292"
+                stroke="#FACC15"
+                stroke-width="2.5"
+                stroke-dasharray="3 3"
+              />
+
+              <!-- OLED 0.96" Display Module -->
+              <rect
+                x="252"
+                y="186"
+                width="70"
+                height="46"
+                rx="4"
+                fill="#090D16"
+                stroke="#38BDF8"
+                stroke-width="1.2"
+              />
+              <rect
+                x="256"
+                y="191"
+                width="62"
+                height="36"
+                rx="2"
+                fill="#041E2E"
+              />
+              <text
+                x="287"
+                y="201"
+                text-anchor="middle"
+                fill="#38BDF8"
+                font-family="JetBrains Mono"
+                font-size="5.5"
+                font-weight="700"
+              >
+                AQUAPONIK IoT
+              </text>
+              <text
+                id="svgOledPh"
+                x="260"
+                y="211"
+                fill="#E2E8F0"
+                font-family="JetBrains Mono"
+                font-size="5.5"
+              >
+                pH : --
+              </text>
+              <text
+                id="svgOledTds"
+                x="260"
+                y="219"
+                fill="#E2E8F0"
+                font-family="JetBrains Mono"
+                font-size="5.5"
+              >
+                TDS: --
+              </text>
+              <text
+                id="svgOledAir"
+                x="260"
+                y="226"
+                fill="#34D399"
+                font-family="JetBrains Mono"
+                font-size="5"
+              >
+                AIR: -- cm
+              </text>
+
+              <!-- RGB LED & Buzzer -->
+              <circle
+                id="svgRgbLed"
+                cx="268"
+                cy="252"
+                r="7"
+                fill="#10B981"
+                filter="url(#redGlow)"
+              />
+              <circle cx="268" cy="252" r="3" fill="#FFFFFF" opacity="0.85" />
+              <text
+                x="268"
+                y="267"
+                text-anchor="middle"
+                fill="#94A3B8"
+                font-family="JetBrains Mono"
+                font-size="5.5"
+              >
+                RGB LED
+              </text>
+
+              <circle
+                cx="304"
+                cy="252"
+                r="10"
+                fill="#1E293B"
+                stroke="#64748B"
+                stroke-width="1.5"
+              />
+              <circle cx="304" cy="252" r="3" fill="#090A0E" />
+              <text
+                x="304"
+                y="269"
+                text-anchor="middle"
+                fill="#94A3B8"
+                font-family="JetBrains Mono"
+                font-size="5.5"
+              >
+                BUZZER
+              </text>
+
+              <!-- Sensor Probes -->
+              <path
+                d="M 166 215 C 135 215, 130 162, 155 152"
+                fill="none"
+                stroke="#38BDF8"
+                stroke-width="2"
+                stroke-dasharray="3 2"
+              />
+              <rect
+                x="148"
+                y="138"
+                width="52"
+                height="12"
+                rx="6"
+                fill="#0284C7"
+                stroke="#7DD3FC"
+                stroke-width="1.2"
+              />
+              <text
+                x="174"
+                y="146"
+                text-anchor="middle"
+                fill="#FFFFFF"
+                font-family="JetBrains Mono"
+                font-size="6"
+                font-weight="700"
+              >
+                pH PROBE
+              </text>
+
+              <path
+                d="M 178 300 C 155 320, 145 335, 165 348"
+                fill="none"
+                stroke="#F43F5E"
+                stroke-width="2"
+              />
+              <rect
+                x="155"
+                y="344"
+                width="54"
+                height="12"
+                rx="4"
+                fill="#881337"
+                stroke="#FDA4AF"
+                stroke-width="1.2"
+              />
+              <text
+                x="182"
+                y="352"
+                text-anchor="middle"
+                fill="#FFFFFF"
+                font-family="JetBrains Mono"
+                font-size="6"
+                font-weight="700"
+              >
+                TDS PROBE
+              </text>
+
+              <path
+                d="M 310 300 C 325 320, 325 335, 310 344"
+                fill="none"
+                stroke="#34D399"
+                stroke-width="2"
+              />
+              <rect
+                x="276"
+                y="342"
+                width="66"
+                height="24"
+                rx="4"
+                fill="#1D4ED8"
+                stroke="#93C5FD"
+                stroke-width="1.2"
+              />
+              <circle
+                cx="293"
+                cy="354"
+                r="8"
+                fill="#CBD5E1"
+                stroke="#475569"
+                stroke-width="1.5"
+              />
+              <circle
+                cx="325"
+                cy="354"
+                r="8"
+                fill="#CBD5E1"
+                stroke="#475569"
+                stroke-width="1.5"
+              />
+              <text
+                x="309"
+                y="375"
+                text-anchor="middle"
+                fill="#94A3B8"
+                font-family="JetBrains Mono"
+                font-size="5.5"
+                font-weight="700"
+              >
+                HC-SR04
+              </text>
+
+              <!-- CALLOUT POINTER LINES -->
+              <polyline
+                points="148,144 92,144 74,144"
+                fill="none"
+                stroke="rgba(255,255,255,0.45)"
+                stroke-width="1"
+              />
+              <circle cx="148" cy="144" r="3" fill="#E62E3D" />
+
+              <polyline
+                points="155,350 92,350 74,350"
+                fill="none"
+                stroke="rgba(255,255,255,0.45)"
+                stroke-width="1"
+              />
+              <circle cx="155" cy="350" r="3" fill="#E62E3D" />
+
+              <polyline
+                points="342,354 398,354 420,354"
+                fill="none"
+                stroke="rgba(255,255,255,0.45)"
+                stroke-width="1"
+              />
+              <circle cx="342" cy="354" r="3" fill="#E62E3D" />
+
+              <polyline
+                points="334,230 375,230 385,230"
+                fill="none"
+                stroke="#E62E3D"
+                stroke-width="1.5"
+              />
+              <circle cx="334" cy="230" r="3.5" fill="#E62E3D" />
+            </svg>
+
+            <!-- FLOATING HUD CALLOUT CARDS OVERLAY -->
+            <div class="hud-callout callout-tl">
+              <div class="callout-label">Sensor pH</div>
+              <div class="callout-val-row">
+                <span id="hudPhValue" class="callout-num">--</span>
+                <span class="callout-unit text-crimson-light">pH</span>
+              </div>
+            </div>
+
+            <div class="hud-callout callout-bl">
+              <div class="callout-label">TDS Meter</div>
+              <div class="callout-val-row">
+                <span id="hudTdsValue" class="callout-num">--</span>
+                <span class="callout-unit text-crimson-light">ppm</span>
+              </div>
+            </div>
+
+            <div id="hudAlertFlag" class="hud-flag flag-safe">
+              <div class="flag-label">KONDISI SISTEM</div>
+              <div id="hudFlagText" class="flag-val">AMAN</div>
+            </div>
+
+            <div class="hud-callout callout-br">
+              <div class="callout-label">UltraSonic HC-SR04 </div>
+              <div class="callout-val-row callout-right">
+                <span id="hudAirValue" class="callout-num">--</span>
+                <span class="callout-unit text-emerald">cm</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Center Caption -->
+          <div class="stage-footer">
+            <span>FILTER: 30x ANALOG AVG + 5x MEDIAN</span>
+            <span
+              >SYNC TERAKHIR:
+              <strong id="lastUpdateTime" class="text-white"
+                >--:--:--</strong
+              ></span
+            >
+          </div>
+        </div>
+
+        <!-- ==================== RIGHT COLUMN (3 COLS) ==================== -->
+        <div class="side-column">
+          <!-- PANEL R1: GRAFIK AREA TDS -->
+          <div class="hud-panel chart-panel">
+            <div class="panel-header-sm">
+              <div class="panel-title-wrap">
+                <h2 class="panel-title">Dinamika Nutrisi TDS</h2>
+              </div>
+              <span class="panel-tag">PPM</span>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="tdsAreaChart"></canvas>
+            </div>
+          </div>
+
+          <!-- PANEL R2: SCATTER / PULSE KETINGGIAN AIR -->
+          <div class="hud-panel chart-panel">
+            <div class="panel-header-sm">
+              <div class="panel-title-wrap">
+                <h2 class="panel-title">Profil Ketinggian Air</h2>
+              </div>
+              <span class="panel-tag text-emerald">MAX 50 CM</span>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="airScatterChart"></canvas>
+            </div>
+          </div>
+
+          <!-- PANEL R3: MINI LOG STREAM TELEMETRI -->
+          <div class="hud-panel panel-grow">
+            <div class="panel-header-sm">
+              <div class="panel-title-wrap">
+                <h2 class="panel-title">Log Telemetri Terbaru</h2>
+              </div>
+              <div class="filter-group">
+                <button
+                  onclick="setTableFilter('ALL')"
+                  id="filter-ALL"
+                  class="filter-btn filter-active"
+                >
+                  ALL
+                </button>
+                <button
+                  onclick="setTableFilter('KRITIS')"
+                  id="filter-KRITIS"
+                  class="filter-btn"
+                >
+                  ALERT
+                </button>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="mini-table">
+                <thead>
+                  <tr>
+                    <th>WAKTU</th>
+                    <th>pH</th>
+                    <th>TDS</th>
+                    <th class="text-right">STATUS</th>
+                  </tr>
+                </thead>
+                <tbody id="miniLogBody">
+                  <tr>
+                    <td colspan="4" class="empty-cell">Memuat data...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== BOTTOM FULL-WIDTH COMMAND BAR ==================== -->
+      <section class="bottom-bar-grid">
+        <!-- BOTTOM LEFT (3 COLS): STATISTIK RATA-RATA -->
+        <div class="hud-panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2 class="panel-title">Ringkasan Statistik</h2>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">RATA-RATA pH</div>
+              <div class="stat-num text-white">
+                <span id="avgPhStat">--</span> <span class="stat-unit">pH</span>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">RATA-RATA TDS</div>
+              <div class="stat-num text-crimson-light">
+                <span id="avgTdsStat">--</span>
+                <span class="stat-unit">ppm</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM CENTER (4 COLS): BAR COMPARISON CHART -->
+        <div class="hud-panel chart-panel-sm">
+          <div class="panel-header-xs">
+            <div class="panel-title-wrap">
+              <h2 class="panel-title">Perbandingan Multi-Sensor</h2>
+            </div>
+            <div class="bar-legend">
+              <span class="bar-leg-item"
+                ><span class="sq-dot bg-crimson"></span> TDS (%)</span
+              >
+              <span class="bar-leg-item text-muted"
+                ><span class="sq-dot bg-orange"></span> Air (%)</span
+              >
+            </div>
+          </div>
+          <div class="chart-canvas-sm">
+            <canvas id="bottomBarChart"></canvas>
+          </div>
+        </div>
+
+        <!-- BOTTOM RIGHT (5 COLS): 5 HARDWARE MODULE CARDS -->
+        <div class="modules-grid">
+          <!-- Module 1: pH Sensor -->
+          <div class="hud-panel module-card">
+            <div class="mod-head">
+              <i
+                data-lucide="flask-conical"
+                class="icon-sm icon-crimson-light shrink-0"
+              ></i>
+              <span class="mod-title">Sensor pH</span>
+            </div>
+          <div style="display: flex; justify-content: center; align-items: center; padding: 10px;"><img src="/img/Ph.png" alt="" width="120px" height="120px" /> </div>
+            <div class="mod-body">
+              <div class="mod-row">
+                <span class="text-dim">Pin</span
+                ><span class="text-light bold">GPIO 34</span>
+              </div>
+              <div class="mod-row">
+                <span class="text-dim">Nilai</span
+                ><span id="modPhVal" class="text-emerald bold">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Module 2: TDS Sensor -->
+          <div class="hud-panel module-card">
+            <div class="mod-head">
+              <i
+                data-lucide="waves"
+                class="icon-sm icon-crimson-light shrink-0"
+              ></i>
+              <span class="mod-title">Sensor TDS</span>
+            </div>
+            <div style="display: flex; justify-content: center; align-items: center; padding: 10px;"><img src="/img/tds.png" alt="" width="120px" height="100px" /> </div>
+            <div class="mod-body">
+              <div class="mod-row">
+                <span class="text-dim">Pin</span
+                ><span class="text-light bold">GPIO 35</span>
+              </div>
+              <div class="mod-row">
+                <span class="text-dim">Nilai</span
+                ><span id="modTdsVal" class="text-emerald bold">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Module 3: Ultrasonik -->
+          <div class="hud-panel module-card">
+            <div class="mod-head">
+              <i
+                data-lucide="ruler"
+                class="icon-sm icon-crimson-light shrink-0"
+              ></i>
+              <span class="mod-title">HC-SR04</span>
+            </div>
+            <div style="display: flex; justify-content: center; align-items: center; padding: 10px;">
+              <img src="/img/UltraSonic.png" alt="" width="100px" height="70px" />
+            </div>
+            <div class="mod-body">
+              <div class="mod-row">
+                <span class="text-dim">Pin</span
+                ><span class="text-light bold">32 / 33</span>
+              </div>
+              <div class="mod-row">
+                <span class="text-dim">Air</span
+                ><span id="modAirVal" class="text-emerald bold">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Module 4: RGB LED -->
+          <div class="hud-panel module-card">
+            <div class="mod-head">
+              <i
+                data-lucide="lightbulb"
+                class="icon-sm icon-crimson-light shrink-0"
+              ></i>
+              <span class="mod-title">LED RGB</span>
+            </div>
+            <div style="display: flex; justify-content: center; align-items: center; padding: 10px;"><img src="/img/led.png" alt="" width="90px" height="90px" /> </div>
+            <div class="mod-body">
+              <div class="mod-row">
+                <span class="text-dim">Pin</span
+                ><span class="text-light bold">14/27/26</span>
+              </div>
+              <div class="mod-row">
+                <span class="text-dim">Warna</span
+                ><span id="modLedVal" class="text-emerald bold">HIJAU</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Module 5: Active Buzzer -->
+          <div class="hud-panel module-card mod-span-2">
+            <div class="mod-head">
+              <i
+                data-lucide="bell-ring"
+                class="icon-sm icon-crimson-light shrink-0"
+              ></i>
+              <span class="mod-title">Buzzer</span>
+            </div>
+            <div style="display: flex; justify-content: center; align-items: center; padding: 10px;"><img src="/img/Buzzzer.png" alt="" width="60px" height="60px" /> </div>
+            <div class="mod-body">
+              <div class="mod-row">
+                <span class="text-dim">Pin</span
+                ><span class="text-light bold">GPIO 25</span>
+              </div>
+              <div class="mod-row">
+                <span class="text-dim">Alarm</span
+                ><span id="modBuzzerVal" class="text-muted bold">STANDBY</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== CONFIG MODAL ==================== -->
+    <div id="configModal" class="modal-backdrop hidden">
+      <div class="hud-panel modal-card">
+        <div class="modal-header">
+          <div class="panel-title-wrap">
+            <i data-lucide="database" class="icon-md icon-crimson-light"></i>
+            <h3 class="modal-title">Konfigurasi Supabase REST API</h3>
+          </div>
+          <button onclick="toggleConfigModal()" class="btn-close">
+            <i data-lucide="x" class="icon-md"></i>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Supabase Endpoint URL</label>
+            <input id="inputSupabaseUrl" type="text" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Supabase Publishable / Anon Key</label>
+            <input id="inputSupabaseKey" type="text" class="form-input" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button onclick="resetConfigDefault()" class="btn btn-ghost">
+            Reset Default
+          </button>
+          <div class="modal-actions">
+            <button onclick="toggleConfigModal()" class="btn btn-ghost">
+              Batal
+            </button>
+            <button onclick="saveConfigAndFetch()" class="btn btn-primary">
+              Simpan & Sync
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toastBox" class="toast-container toast-hidden">
+      <div class="toast-box">
+        <i data-lucide="check-circle-2" class="icon-md text-emerald"></i>
+        <span id="toastMessage">Berhasil</span>
+      </div>
+    </div>
+
+    <!-- External Application Script -->
+    <script src="script.js"></script>
+  </body>
+</html>
